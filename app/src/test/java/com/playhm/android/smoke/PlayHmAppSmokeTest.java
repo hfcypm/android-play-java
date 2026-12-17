@@ -61,7 +61,7 @@ public class PlayHmAppSmokeTest {
             sc.onActivity(a -> {
                 SpringBottomNavBar nav = a.findViewById(R.id.bottomNavMain);
                 TextView title = a.findViewById(R.id.tvMainHeaderTitle);
-                assertThat(nav).isNotNull(); assertThat(a.findViewById(R.id.navRailMain)).isNull();
+                assertThat(nav).isNotNull(); assertThat((View) a.findViewById(R.id.navRailMain)).isNull();
                 for (MainTab t : MainTab.values()) {
                     nav.selectTab(t, false, true); idle();
                     assertThat(a.getSupportFragmentManager().findFragmentByTag(t.route)).isNotNull();
@@ -76,7 +76,7 @@ public class PlayHmAppSmokeTest {
         try (ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class)) {
             sc.onActivity(a -> {
                 NavigationRailView rail = a.findViewById(R.id.navRailMain);
-                assertThat(rail).isNotNull(); assertThat(a.findViewById(R.id.bottomNavMain)).isNull();
+                assertThat(rail).isNotNull(); assertThat((View) a.findViewById(R.id.bottomNavMain)).isNull();
                 rail.setSelectedItemId(R.id.nav_system); idle();
                 assertThat(a.getSupportFragmentManager().findFragmentByTag(MainTab.SYSTEM.route)).isNotNull();
             });
@@ -87,7 +87,7 @@ public class PlayHmAppSmokeTest {
         for (AppSkin sk : AppSkin.values()) {
             settingsRepository.setSkin(sk);
             try (ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class)) {
-                sc.onActivity(a -> assertThat(a.findViewById(R.id.layoutAppRoot)).isNotNull());
+                sc.onActivity(a -> assertThat((View) a.findViewById(R.id.layoutAppRoot)).isNotNull());
             }
         }
         try (ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class)) {
@@ -127,10 +127,10 @@ public class PlayHmAppSmokeTest {
 
     @Test public void smoke06_webDetailReaderAndInvalid() {
         try (ActivityScenario<WebDetailActivity> sc = ActivityScenario.launch(WebDetailActivity.createIntent(ctx, "https://www.wanandroid.com/blog/show/2", "Guide"))) {
-            sc.onActivity(a -> { idle(); assertThat(a.findViewById(com.playhm.android.feature.reader.R.id.scrollReaderContent).getVisibility()).isEqualTo(View.VISIBLE); });
+            sc.onActivity(a -> { idle(); assertThat((View) a.findViewById(com.playhm.android.feature.reader.R.id.scrollReaderContent).getVisibility()).isEqualTo(View.VISIBLE); });
         }
         try (ActivityScenario<WebDetailActivity> sc = ActivityScenario.launch(WebDetailActivity.createIntent(ctx, "javascript:alert(1)", "Evil"))) {
-            sc.onActivity(a -> { idle(); assertThat(a.findViewById(com.playhm.android.feature.reader.R.id.layoutWebFallbackCard).getVisibility()).isEqualTo(View.VISIBLE); });
+            sc.onActivity(a -> { idle(); assertThat((View) a.findViewById(com.playhm.android.feature.reader.R.id.layoutWebFallbackCard).getVisibility()).isEqualTo(View.VISIBLE); });
         }
     }
 
@@ -205,9 +205,9 @@ public class PlayHmAppSmokeTest {
                 assertThat(tb.getLayoutParams().width).isEqualTo(ViewGroup.LayoutParams.WRAP_CONTENT);
                 assertThat(tb.getWidth()).isAtLeast(0);
                 tb.getChildAt(1).performClick(); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(900));
-                assertThat(a.findViewById(com.playhm.android.feature.market.R.id.watchlistPaneMarketHub).getVisibility()).isEqualTo(View.VISIBLE);
+                assertThat((View) a.findViewById(com.playhm.android.feature.market.R.id.watchlistPaneMarketHub).getVisibility()).isEqualTo(View.VISIBLE);
                 tb.getChildAt(0).performClick(); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(900));
-                assertThat(a.findViewById(com.playhm.android.feature.market.R.id.swipeMarketHub).getVisibility()).isEqualTo(View.VISIBLE);
+                assertThat((View) a.findViewById(com.playhm.android.feature.market.R.id.swipeMarketHub).getVisibility()).isEqualTo(View.VISIBLE);
             });
         }
     }
