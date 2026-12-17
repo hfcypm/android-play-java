@@ -127,10 +127,10 @@ public class PlayHmAppSmokeTest {
 
     @Test public void smoke06_webDetailReaderAndInvalid() {
         try (ActivityScenario<WebDetailActivity> sc = ActivityScenario.launch(WebDetailActivity.createIntent(ctx, "https://www.wanandroid.com/blog/show/2", "Guide"))) {
-            sc.onActivity(a -> { idle(); assertThat((View) a.findViewById(com.playhm.android.feature.reader.R.id.scrollReaderContent).getVisibility()).isEqualTo(View.VISIBLE); });
+            sc.onActivity(a -> { idle(); assertThat(a.findViewById(com.playhm.android.feature.reader.R.id.scrollReaderContent).getVisibility()).isEqualTo(View.VISIBLE); });
         }
         try (ActivityScenario<WebDetailActivity> sc = ActivityScenario.launch(WebDetailActivity.createIntent(ctx, "javascript:alert(1)", "Evil"))) {
-            sc.onActivity(a -> { idle(); assertThat((View) a.findViewById(com.playhm.android.feature.reader.R.id.layoutWebFallbackCard).getVisibility()).isEqualTo(View.VISIBLE); });
+            sc.onActivity(a -> { idle(); assertThat(a.findViewById(com.playhm.android.feature.reader.R.id.layoutWebFallbackCard).getVisibility()).isEqualTo(View.VISIBLE); });
         }
     }
 
@@ -205,9 +205,9 @@ public class PlayHmAppSmokeTest {
                 assertThat(tb.getLayoutParams().width).isEqualTo(ViewGroup.LayoutParams.WRAP_CONTENT);
                 assertThat(tb.getWidth()).isAtLeast(0);
                 tb.getChildAt(1).performClick(); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(900));
-                assertThat((View) a.findViewById(com.playhm.android.feature.market.R.id.watchlistPaneMarketHub).getVisibility()).isEqualTo(View.VISIBLE);
+                assertThat(a.findViewById(com.playhm.android.feature.market.R.id.watchlistPaneMarketHub).getVisibility()).isEqualTo(View.VISIBLE);
                 tb.getChildAt(0).performClick(); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(900));
-                assertThat((View) a.findViewById(com.playhm.android.feature.market.R.id.swipeMarketHub).getVisibility()).isEqualTo(View.VISIBLE);
+                assertThat(a.findViewById(com.playhm.android.feature.market.R.id.swipeMarketHub).getVisibility()).isEqualTo(View.VISIBLE);
             });
         }
     }
