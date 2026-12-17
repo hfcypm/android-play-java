@@ -1,0 +1,25 @@
+plugins {
+    alias(libs.plugins.playhm.android.library.viewbinding)
+}
+
+android {
+    namespace = "com.playhm.android.core.ui"
+}
+
+dependencies {
+    api project(":core:common")
+    api project(":core:model")
+    api project(":core:designsystem")
+
+    implementation libs.androidx.core
+    implementation libs.androidx.appcompat
+    implementation libs.androidx.fragment
+    implementation libs.androidx.lifecycle.runtime
+    implementation libs.androidx.lifecycle.livedata
+    implementation libs.androidx.recyclerview
+    implementation libs.androidx.viewpager2
+    implementation libs.androidx.constraintlayout
+    implementation libs.google.material
+    implementation libs.facebook.shimmer
+    implementation libs.glide
+}

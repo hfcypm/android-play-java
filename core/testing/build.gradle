@@ -1,0 +1,10 @@
+plugins {
+    alias(libs.plugins.playhm.jvm.library)
+}
+
+dependencies {
+    api project(":core:common")
+    api project(":core:model")
+    api project(":core:domain")
+    api libs.junit4
+}

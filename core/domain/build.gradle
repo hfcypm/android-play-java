@@ -1,0 +1,9 @@
+plugins {
+    alias(libs.plugins.playhm.jvm.library)
+}
+
+dependencies {
+    api project(":core:common")
+    api project(":core:model")
+    implementation libs.javax.inject
+}

@@ -1,0 +1,22 @@
+plugins {
+    alias(libs.plugins.playhm.android.library)
+    alias(libs.plugins.playhm.hilt)
+}
+
+android {
+    namespace = "com.playhm.android.core.data"
+}
+
+dependencies {
+    api project(":core:common")
+    api project(":core:model")
+    api project(":core:domain")
+    implementation project(":core:network")
+    implementation project(":core:database")
+    implementation project(":core:datastore")
+
+    implementation libs.gson
+
+    testImplementation project(":core:testing")
+    testImplementation project(":core:database")
+}
