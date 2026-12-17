@@ -323,8 +323,7 @@ public class WebDetailActivity extends AppCompatActivity {
             int st = sb.length();
             switch (n.tag) {
                 case ReaderSanitizer.TEXT_TAG -> sb.append(n.text != null ? n.text : "");
-                case "br" -> sb.append('
-');
+                case "br" -> sb.append('\n');
                 case "code" -> { appendInline(ch, sb, lc); if (sb.length() > st) sb.setSpan(new TypefaceSpan("monospace"), st, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); }
                 case "strong","b" -> { appendInline(ch, sb, lc); if (sb.length() > st) sb.setSpan(new StyleSpan(Typeface.BOLD), st, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); }
                 case "em","i" -> { appendInline(ch, sb, lc); if (sb.length() > st) sb.setSpan(new StyleSpan(Typeface.ITALIC), st, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); }

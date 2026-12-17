@@ -85,7 +85,7 @@ public final class DefaultAuthRepository implements AuthRepository {
         AppResult<User> result = AppResult.runWanCatching(() -> {
             WanDtos.UserDto dto = wanHttpClient.requestData(WanDtos.UserDto.class, WanEndpoints.login(), "POST",
                 Map.of("username", username, "password", password));
-            return WanMappers.toDomain(dto);
+            return WanMappers.toDomain(dto, null);
         });
         if (result instanceof AppResult.Success<User> s) {
             sessionState.setValue(new AuthSessionState.Authenticated(s.data));
@@ -99,7 +99,7 @@ public final class DefaultAuthRepository implements AuthRepository {
         AppResult<User> result = AppResult.runWanCatching(() -> {
             WanDtos.UserDto dto = wanHttpClient.requestData(WanDtos.UserDto.class, WanEndpoints.register(), "POST",
                 Map.of("username", username, "password", password, "repassword", repassword));
-            return WanMappers.toDomain(dto);
+            return WanMappers.toDomain(dto, null);
         });
         if (result instanceof AppResult.Success<User> s) {
             sessionState.setValue(new AuthSessionState.Authenticated(s.data));

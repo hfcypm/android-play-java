@@ -12,6 +12,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.*;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.*;
+import androidx.recyclerview.widget.ListAdapter;
 import com.playhm.android.core.common.async.*;
 import com.playhm.android.core.designsystem.R;
 import com.playhm.android.core.designsystem.theme.PlayHmThemeManager;

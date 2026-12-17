@@ -30,7 +30,7 @@ public final class DefaultProjectRepository implements ProjectRepository {
         String path = WanEndpoints.projectTabs();
         return cache.fetchCached("wan:" + path, "wan:project-tabs", PublicCacheCoordinator.PUBLIC_TTL_MS,
             forceRefresh, TAB_LIST_TYPE, () -> wanHttpClient.requestData(TAB_LIST_TYPE, path),
-            list -> {
+            (List<WanDtos.ProjectTabDto> list) -> {
                 List<ProjectTab> out = new ArrayList<>();
                 for (WanDtos.ProjectTabDto d : list) out.add(WanMappers.toDomain(d));
                 return out;
@@ -42,9 +42,9 @@ public final class DefaultProjectRepository implements ProjectRepository {
         String path = WanEndpoints.projectList(cid, page);
         return cache.fetchCached("wan:" + path, "wan:project:" + cid, PublicCacheCoordinator.PUBLIC_TTL_MS,
             forceRefresh, WanDtos.ProjectPageDto.class, () -> wanHttpClient.requestData(WanDtos.ProjectPageDto.class, path),
-            dto -> {
+            (WanDtos.ProjectPageDto dto) -> {
                 List<ProjectItem> out = new ArrayList<>();
-                if (dto.datas != null) for (WanDtos.ProjectItemDto d : dto.datas) out.add(WanMappers.toDomain(d));
+                if (dto.datas != null) for (WanDtos.ProjectDto d : dto.datas) out.add(WanMappers.toDomain(d));
                 return new PageData<>(out, dto.over, dto.total);
             });
     }

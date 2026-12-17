@@ -30,7 +30,7 @@ public final class DefaultSystemRepository implements SystemRepository {
         String path = WanEndpoints.tree();
         return cache.fetchCached("wan:" + path, "wan:tree", PublicCacheCoordinator.TREE_TTL_MS,
             forceRefresh, TREE_LIST_TYPE, () -> wanHttpClient.requestData(TREE_LIST_TYPE, path),
-            list -> {
+            (List<WanDtos.TreeDto> list) -> {
                 List<TreeChapter> out = new ArrayList<>();
                 for (WanDtos.TreeDto d : list) out.add(WanMappers.toDomain(d));
                 return out;
@@ -53,7 +53,7 @@ public final class DefaultSystemRepository implements SystemRepository {
         long ttl = page == 0 ? PublicCacheCoordinator.TREE_ARTICLES_TTL_MS : PublicCacheCoordinator.PUBLIC_TTL_MS;
         return cache.fetchCached("wan:" + path, "wan:tree-articles:" + cid, ttl,
             forceRefresh, WanDtos.ArticlePageDto.class, () -> wanHttpClient.requestData(WanDtos.ArticlePageDto.class, path),
-            dto -> {
+            (WanDtos.ArticlePageDto dto) -> {
                 List<Article> out = new ArrayList<>();
                 if (dto.datas != null) for (WanDtos.ArticleDto d : dto.datas) out.add(WanMappers.toDomain(d));
                 return new PageData<>(out, dto.over, dto.total);

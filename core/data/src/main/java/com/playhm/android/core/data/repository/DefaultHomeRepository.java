@@ -30,7 +30,7 @@ public final class DefaultHomeRepository implements HomeRepository {
         String path = WanEndpoints.banners();
         AppResult<List<Banner>> r = cache.fetchCached("wan:" + path, "wan:banner", PublicCacheCoordinator.PUBLIC_TTL_MS,
             forceRefresh, BANNER_LIST_TYPE, () -> wanHttpClient.requestData(BANNER_LIST_TYPE, path),
-            list -> {
+            (List<WanDtos.BannerDto> list) -> {
                 List<Banner> out = new ArrayList<>();
                 for (WanDtos.BannerDto d : list) out.add(WanMappers.toDomain(d));
                 return out;
@@ -43,7 +43,7 @@ public final class DefaultHomeRepository implements HomeRepository {
         String path = WanEndpoints.articleList(page);
         return cache.fetchCached("wan:" + path, "wan:article", PublicCacheCoordinator.PUBLIC_TTL_MS,
             forceRefresh, WanDtos.ArticlePageDto.class, () -> wanHttpClient.requestData(WanDtos.ArticlePageDto.class, path),
-            dto -> {
+            (WanDtos.ArticlePageDto dto) -> {
                 List<Article> out = new ArrayList<>();
                 if (dto.datas != null) for (WanDtos.ArticleDto d : dto.datas) out.add(WanMappers.toDomain(d));
                 return new PageData<>(out, dto.over, dto.total);

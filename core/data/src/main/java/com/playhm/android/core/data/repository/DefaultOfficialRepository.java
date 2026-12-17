@@ -30,7 +30,7 @@ public final class DefaultOfficialRepository implements OfficialRepository {
         String path = WanEndpoints.wxChapters();
         return cache.fetchCached("wan:" + path, "wan:wx-chapters", PublicCacheCoordinator.PUBLIC_TTL_MS,
             forceRefresh, CH_LIST_TYPE, () -> wanHttpClient.requestData(CH_LIST_TYPE, path),
-            list -> {
+            (List<WanDtos.WxChapterDto> list) -> {
                 List<WxChapter> out = new ArrayList<>();
                 for (WanDtos.WxChapterDto d : list) out.add(WanMappers.toDomain(d));
                 return out;
@@ -42,7 +42,7 @@ public final class DefaultOfficialRepository implements OfficialRepository {
         String path = WanEndpoints.wxArticleList(chapterId, page);
         return cache.fetchCached("wan:" + path, "wan:wx:" + chapterId, PublicCacheCoordinator.PUBLIC_TTL_MS,
             forceRefresh, WanDtos.ArticlePageDto.class, () -> wanHttpClient.requestData(WanDtos.ArticlePageDto.class, path),
-            dto -> {
+            (WanDtos.ArticlePageDto dto) -> {
                 List<Article> out = new ArrayList<>();
                 if (dto.datas != null) for (WanDtos.ArticleDto d : dto.datas) out.add(WanMappers.toDomain(d));
                 return new PageData<>(out, dto.over, dto.total);

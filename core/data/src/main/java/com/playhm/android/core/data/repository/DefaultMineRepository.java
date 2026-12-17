@@ -38,9 +38,9 @@ public final class DefaultMineRepository implements MineRepository {
         String path = WanEndpoints.coinRank(page);
         return cache.fetchCached("wan:" + path, "wan:coin-rank", PublicCacheCoordinator.PUBLIC_TTL_MS,
             forceRefresh, WanDtos.CoinRankPageDto.class, () -> http.requestData(WanDtos.CoinRankPageDto.class, path),
-            dto -> {
+            (WanDtos.CoinRankPageDto dto) -> {
                 List<CoinRankEntry> out = new ArrayList<>();
-                if (dto.datas != null) for (WanDtos.CoinRankDto d : dto.datas) out.add(WanMappers.toDomain(d));
+                if (dto.datas != null) for (WanDtos.CoinRankEntryDto d : dto.datas) out.add(WanMappers.toDomain(d));
                 return new PageData<>(out, dto.over, dto.total);
             });
     }

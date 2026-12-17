@@ -170,7 +170,7 @@ public final class DefaultMarketRepository implements MarketRepository {
             StreakLadder ladder = StreakLadder.of(s.data.limitUp);
             return new MarketBreadth(b.buckets, b.upCount, b.downCount, b.flatCount,
                 s.data.limitUp.size(), s.data.limitDown.size(), s.data.broken.size(),
-                ladder.getMaxBoards(), ladder.getMaxBoardsName(), b.local, ladder);
+                ladder.maxBoards, ladder.maxBoardsName, b.local, ladder);
         });
     }
 

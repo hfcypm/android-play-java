@@ -80,7 +80,7 @@ public final class EastMoneySource {
 
     @NonNull
     public QuotePage quoteList(@NonNull String fs, @NonNull MarketSort sort, boolean desc, int page, int pageSize) throws WanError {
-        Pair<String, Integer> ord = sort.withOrder(desc);
+        Pair<String, String> ord = sort.withOrder(desc);
         String path = "/api/qt/clist/get?pn=" + page + "&pz=" + pageSize + "&po=" + ord.second
             + "&np=1&fltt=2&invt=2&ut=" + UT + "&fid=" + ord.first
             + "&fs=" + MarketParsers.encodeFs(fs) + "&fields=" + EMFields.QUOTE_LIST;
@@ -95,7 +95,7 @@ public final class EastMoneySource {
 
     @NonNull
     public List<SectorRow> sectors(@NonNull String fs, @NonNull MarketSort sort, boolean desc, int pageSize) throws WanError {
-        Pair<String, Integer> ord = sort.withOrder(desc);
+        Pair<String, String> ord = sort.withOrder(desc);
         String path = "/api/qt/clist/get?pn=1&pz=" + pageSize + "&po=" + ord.second
             + "&np=1&fltt=2&invt=2&ut=" + UT + "&fid=" + ord.first
             + "&fs=" + MarketParsers.encodeFs(fs) + "&fields=" + EMFields.SECTOR_LIST;
