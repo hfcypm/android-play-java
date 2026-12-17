@@ -81,7 +81,7 @@ public class WebDetailActivity extends AppCompatActivity {
         b.btnWebMenu.setOnClickListener(this::showMenu);
         b.btnReaderOpenExternal.setOnClickListener(v -> UiExtensions.openExternalBrowser(this, vm.uiState.getValue().url));
         b.btnFallbackOpenExternal.setOnClickListener(v -> UiExtensions.openExternalBrowser(this, vm.uiState.getValue().url));
-        b.scrollReaderContent.setOnScrollChangeListener((v, sx, sy, osx, osy) -> {
+        b.scrollReaderContent.setOnScrollChangeListener((androidx.core.widget.NestedScrollView.OnScrollChangeListener) (v, sx, sy, osx, osy) -> {
             View ch = b.scrollReaderContent.getChildAt(0);
             if (ch != null) b.scrollBarReader.updateScroll(sy, ch.getHeight(), v.getHeight());
         });

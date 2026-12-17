@@ -41,7 +41,7 @@ public class PublicCacheCoordinatorTest {
 
         now[0] += 120_000L;
         AppResult<String> r3 = c.fetchCached("wan:/banner/json", "wan:banner", 120_000L, false,
-            String.class, () -> { throw WanError.network("offline"); }, String::toUpperCase);
+            String.class, () -> { throw WanError.network("offline"); }, (String s) -> s.toUpperCase());
         assertEquals(new AppResult.Success<>("PAYLOAD-V1"), r3);
 
         dao.upsert(new ApiCacheEntity("wan:/corrupt", "wan:test", "{not-a-json-string", now[0], 120_000L));
@@ -51,7 +51,7 @@ public class PublicCacheCoordinatorTest {
 
         dao.evictByKey("wan:/corrupt");
         AppResult<Integer> r5 = c.fetchCached("wan:/corrupt", "wan:test", 120_000L, false,
-            Integer.class, () -> { throw WanError.fromStatus(404); }, x -> x);
+            Integer.class, () -> { throw WanError.fromStatus(404); }, (Integer x) -> x);
         assertTrue(r5 instanceof AppResult.Error);
         assertNull(dao.getByKey("wan:/corrupt"));
     }

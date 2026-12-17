@@ -19,5 +19,5 @@ public final class MarketHubUiState {
                             @Nullable LimitPools lp, @NonNull StreakLadder sl, @NonNull List<SectorRow> ts, @Nullable Double amt, long upd) {
         isLoading=il; isRefreshing=ir; error=err; indexes=idx; breadth=br; limitPools=lp; streakLadder=sl; topSectors=ts; indexAmountYuan=amt; updatedAtMillis=upd;
     }
-    public static MarketHubUiState initial() { return new MarketHubUiState(true, false, null, List.of(), null, null, StreakLadder.empty(), List.of(), null, 0L); }
+    public static MarketHubUiState initial() { return new MarketHubUiState(true, false, null, List.of(), null, null, new StreakLadder(), List.of(), null, 0L); }
 }

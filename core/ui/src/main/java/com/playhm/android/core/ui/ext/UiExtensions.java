@@ -46,9 +46,10 @@ public final class UiExtensions {
         };
     }
 
-    public static <T> void observe(@NonNull LifecycleOwner owner, @NonNull StateHolder<T> holder, @NonNull Consumer<T> observer) {
+    @NonNull
+    public static <T> Subscription observe(@NonNull LifecycleOwner owner, @NonNull StateHolder<T> holder, @NonNull Consumer<T> observer) {
         final Subscription[] sub = { null };
-        owner.getLifecycle().addObserver(new DefaultLifecycleObserver() {
+        DefaultLifecycleObserver lo = new DefaultLifecycleObserver() {
             @Override public void onStart(@NonNull LifecycleOwner o) {
                 if (sub[0] != null) sub[0].close();
                 sub[0] = holder.observe(v -> postMain(() -> {
@@ -58,12 +59,18 @@ public final class UiExtensions {
             @Override public void onStop(@NonNull LifecycleOwner o) {
                 if (sub[0] != null) { sub[0].close(); sub[0] = null; }
             }
-        });
+        };
+        owner.getLifecycle().addObserver(lo);
+        return () -> {
+            owner.getLifecycle().removeObserver(lo);
+            if (sub[0] != null) { sub[0].close(); sub[0] = null; }
+        };
     }
 
-    public static <T> void observeEvents(@NonNull LifecycleOwner owner, @NonNull EventHolder<T> holder, @NonNull Consumer<T> observer) {
+    @NonNull
+    public static <T> Subscription observeEvents(@NonNull LifecycleOwner owner, @NonNull EventHolder<T> holder, @NonNull Consumer<T> observer) {
         final Subscription[] sub = { null };
-        owner.getLifecycle().addObserver(new DefaultLifecycleObserver() {
+        DefaultLifecycleObserver lo = new DefaultLifecycleObserver() {
             @Override public void onStart(@NonNull LifecycleOwner o) {
                 if (sub[0] != null) sub[0].close();
                 sub[0] = holder.observe(v -> postMain(() -> {
@@ -73,7 +80,12 @@ public final class UiExtensions {
             @Override public void onStop(@NonNull LifecycleOwner o) {
                 if (sub[0] != null) { sub[0].close(); sub[0] = null; }
             }
-        });
+        };
+        owner.getLifecycle().addObserver(lo);
+        return () -> {
+            owner.getLifecycle().removeObserver(lo);
+            if (sub[0] != null) { sub[0].close(); sub[0] = null; }
+        };
     }
 
     public static void showToast(@NonNull Fragment f, @NonNull CharSequence msg) {
@@ -117,7 +129,8 @@ public final class UiExtensions {
 
     public static int dp(@NonNull View v, int value) { return dp(v.getContext(), value); }
     public static int dp(@NonNull Context c, int value) { return (int) (value * c.getResources().getDisplayMetrics().density + 0.5f); }
-    public static float dpF(@NonNull View v, float value) { return value * v.getResources().getDisplayMetrics().density; }
+    public static float dpF(@NonNull View v, float value) { return dpF(v.getContext(), value); }
+    public static float dpF(@NonNull Context c, float value) { return value * c.getResources().getDisplayMetrics().density; }
     @NonNull public static LayoutInflater inflater(@NonNull View v) { return LayoutInflater.from(v.getContext()); }
     public static void setVisible(@NonNull View v, boolean visible) { v.setVisibility(visible ? View.VISIBLE : View.GONE); }
 }

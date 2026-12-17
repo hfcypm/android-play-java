@@ -120,7 +120,7 @@ public class StockQuoteDetailActivity extends AppCompatActivity {
         if (st.margin != null && st.margin.getLatest() != null) {
             MarginDay lt = st.margin.getLatest();
             b.tvQuoteMarginLatest.setText(getString(R.string.market_margin_latest, lt.date, MarketFormat.amount(lt.financingBalanceYuan), MarketFormat.amount(lt.securitiesBalanceYuan)));
-            for (int i = 0; i < Math.min(6, st.margin.days.size()); i++) { MarginDay d = st.margin.days.get(i); b.listQuoteMargin.addView(simpleRow(d.date, getString(R.string.market_margin_buy_repay, MarketFormat.amount(d.financingBuyYuan), MarketFormat.amount(d.financingRepayYuan)), MarketFormat.amount(d.getTotalBalanceYuan()), attr(R.attr.palTextPrimary))); }
+            for (int i = 0; i < Math.min(6, st.margin.days.size()); i++) { MarginDay d = st.margin.days.get(i); b.listQuoteMargin.addView(simpleRow(d.date, getString(R.string.market_margin_buy_repay, MarketFormat.amount(d.financingBuyYuan), MarketFormat.amount(d.financingRepayYuan)), MarketFormat.amount(d.totalBalanceYuan), attr(R.attr.palTextPrimary))); }
         }
         b.tvQuoteSectorsTitle.setVisibility(!st.sectors.isEmpty() && !st.isBoard ? View.VISIBLE : View.GONE);
         b.listQuoteSectors.removeAllViews();
@@ -138,7 +138,7 @@ public class StockQuoteDetailActivity extends AppCompatActivity {
         b.tvQuoteDetailPrice.setText(MarketFormat.price(s.price)); b.tvQuoteDetailPrice.setTextColor(col);
         b.tvQuoteDetailChange.setText(MarketFormat.delta(s.changeAmount) + "   " + MarketFormat.pctWithArrow(s.changePct)); b.tvQuoteDetailChange.setTextColor(col);
         String ts = s.updatedAtMillis > 0 ? new SimpleDateFormat("HH:mm:ss", Locale.CHINA).format(new Date(s.updatedAtMillis)) : "--";
-        b.tvQuoteDetailStatus.setText(getString(R.string.market_quote_status, ts, getString(s.isSuspended ? R.string.market_suspended : R.string.market_trading)));
+        b.tvQuoteDetailStatus.setText(getString(R.string.market_quote_status, ts, getString(s.isSuspended() ? R.string.market_suspended : R.string.market_trading)));
         b.gridQuoteDetailMetrics.removeAllViews();
         String[][] ms = {
             {getString(R.string.market_metric_open), MarketFormat.price(s.open)}, {getString(R.string.market_metric_high), MarketFormat.price(s.high)},

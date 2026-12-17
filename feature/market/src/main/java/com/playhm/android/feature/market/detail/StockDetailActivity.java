@@ -13,6 +13,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.*;
+import androidx.core.graphics.Insets;
 import androidx.core.view.*;
 import androidx.lifecycle.ViewModelProvider;
 import com.playhm.android.core.designsystem.R;
@@ -146,7 +147,7 @@ public class StockDetailActivity extends AppCompatActivity {
         add(cs, cols, getString(R.string.stock_metric_turnover), q.turnoverRate != null ? fn(q.turnoverRate)+"%" : "--", pal.textPrimary);
         add(cs, cols, getString(R.string.stock_metric_amplitude), q.amplitude != null ? fn(q.amplitude)+"%" : "--", pal.textPrimary);
         add(cs, cols, getString(R.string.stock_metric_vol_ratio), q.volumeRatio != null ? fn(q.volumeRatio) : "--", pal.textPrimary);
-        if (!q.isIndex()) {
+        if (!q.isIndex) {
             add(cs, cols, getString(R.string.stock_metric_pe), q.peTtm != null ? fn(q.peTtm) : "--", pal.textPrimary);
             add(cs, cols, getString(R.string.stock_metric_pb), q.pb != null ? fn(q.pb) : "--", pal.textPrimary);
             add(cs, cols, getString(R.string.stock_metric_total_cap), q.totalMarketCapYi != null ? fyi(q.totalMarketCapYi) : "--", pal.textPrimary);
@@ -168,7 +169,7 @@ public class StockDetailActivity extends AppCompatActivity {
         }
     }
     private void renderBook(StockQuoteDetail q) {
-        boolean has = !q.isIndex() && (!q.bidLevels.isEmpty() || !q.askLevels.isEmpty());
+        boolean has = !q.isIndex && (!q.bidLevels.isEmpty() || !q.askLevels.isEmpty());
         b.cardStockOrderBook.setVisibility(has ? View.VISIBLE : View.GONE); if (!has) return;
         long tb = 0, ta = 0; for (StockBookLevel l : q.bidLevels) tb += l.volumeHands; for (StockBookLevel l : q.askLevels) ta += l.volumeHands;
         int br = (int) Math.max(0, Math.min(100, Math.round(tb * 100.0 / Math.max(1, tb + ta))));
