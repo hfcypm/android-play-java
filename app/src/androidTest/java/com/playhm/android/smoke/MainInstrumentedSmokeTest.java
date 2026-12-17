@@ -9,6 +9,7 @@ import android.view.View;
 import androidx.test.core.app.*;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.playhm.android.*;
+import com.playhm.android.R;
 import com.playhm.android.core.designsystem.view.SpringBottomNavBar;
 import com.playhm.android.core.model.MainTab;
 import com.playhm.android.feature.lab.LabActivity;

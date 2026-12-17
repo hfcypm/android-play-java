@@ -12,6 +12,7 @@ import androidx.room.Room;
 import androidx.test.core.app.*;
 import com.google.android.material.navigationrail.NavigationRailView;
 import com.playhm.android.*;
+import com.playhm.android.R;
 import com.playhm.android.core.common.result.AppResult;
 import com.playhm.android.core.database.PlayHmDatabase;
 import com.playhm.android.core.database.entity.WatchlistStockEntity;
@@ -230,7 +231,7 @@ public class PlayHmAppSmokeTest {
         Map<String, Integer> req = new HashMap<>();
         Files.walk(repo).filter(p -> Files.isRegularFile(p) && p.getFileName().toString().equals("strings.xml")).forEach(p -> {
             try {
-                Matcher m = str.matcher(Files.readString(p, StandardCharsets.UTF_8));
+                Matcher m = str.matcher(new String(Files.readAllBytes(p), StandardCharsets.UTF_8));
                 while (m.find()) {
                     Matcher pm = pos.matcher(m.group(2)); int mx = 0;
                     while (pm.find()) mx = Math.max(mx, Integer.parseInt(pm.group(1)));
@@ -243,7 +244,7 @@ public class PlayHmAppSmokeTest {
         List<String> fails = new ArrayList<>();
         Files.walk(repo).filter(p -> Files.isRegularFile(p) && p.toString().endsWith(".java") && !p.toString().contains("/build/")).forEach(p -> {
             try {
-                String src = Files.readString(p, StandardCharsets.UTF_8);
+                String src = new String(Files.readAllBytes(p), StandardCharsets.UTF_8);
                 Matcher m = call.matcher(src);
                 while (m.find()) {
                     Integer need = req.get(m.group(1)); if (need == null) continue;
