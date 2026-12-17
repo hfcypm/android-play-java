@@ -202,8 +202,20 @@ public class PlayHmAppSmokeTest {
                 idle();
                 ViewGroup tb = a.findViewById(com.playhm.android.feature.market.R.id.tabBarMarketHub);
                 assertThat(tb.getChildCount()).isEqualTo(2);
-                assertThat(tb.getLayoutParams().width).isEqualTo(ViewGroup.LayoutParams.WRAP_CONTENT);
-                assertThat(tb.getWidth()).isAtLeast(0);
+                View content = a.findViewById(android.R.id.content);
+                content.measure(
+                    View.MeasureSpec.makeMeasureSpec(a.getResources().getDisplayMetrics().widthPixels, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(a.getResources().getDisplayMetrics().heightPixels, View.MeasureSpec.EXACTLY)
+                );
+                content.layout(0, 0, content.getMeasuredWidth(), content.getMeasuredHeight());
+                idle();
+                for (int i = 0; i < tb.getChildCount(); i++) {
+                    ViewGroup col = (ViewGroup) tb.getChildAt(i);
+                    TextView tv = (TextView) col.getChildAt(0);
+                    assertThat(tv.getLayoutParams().width).isEqualTo(LinearLayout.LayoutParams.WRAP_CONTENT);
+                    assertThat(tv.getWidth()).isGreaterThan(0);
+                    assertThat((float) tv.getWidth()).isAtLeast(tv.getPaint().measureText(tv.getText().toString()));
+                }
                 tb.getChildAt(1).performClick(); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(900));
                 assertThat(a.findViewById(com.playhm.android.feature.market.R.id.watchlistPaneMarketHub).getVisibility()).isEqualTo(View.VISIBLE);
                 tb.getChildAt(0).performClick(); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(900));
