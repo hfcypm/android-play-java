@@ -17,6 +17,7 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: write
+      checks: write
 
     steps:
       - name: Checkout repository
@@ -41,7 +42,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          ./gradlew testDebugUnitTest :core:common:test :core:model:test :core:domain:test --stacktrace 2>&1 | tee gradle-test.log || {
+          ./gradlew testDebugUnitTest :core:common:test :core:model:test :core:domain:test --continue --stacktrace 2>&1 | tee gradle-test.log || {
             grep -E "(\.java:[0-9]+: error:|FAILURE:|What went wrong|FAILED|Exception:|AssertionError|at com\.playhm\.)" gradle-test.log | tail -n 30 | while IFS= read -r line; do
               echo "::error title=Gradle Test/Smoke Failure::$line"
             done
@@ -80,6 +81,41 @@ jobs:
             done
             exit 1
           }
+
+      - name: Publish failure diagnostics check-run
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          python3 - <<'EOF'
+          import pathlib, json, subprocess, os
+          out = []
+          for name in ["gradle-test.log", "gradle-androidtest.log", "gradle-lint.log", "gradle-assemble.log"]:
+              p = pathlib.Path(name)
+              if not p.exists(): continue
+              lines = p.read_text(errors="replace").splitlines()
+              keep = [l for l in lines if any(k in l for k in ["error:", "FAILURE:", "What went wrong", "FAILED", "Exception:", "AssertionError", "Cannot ", "incompatible", "cannot find", "symbol:", "location:", "required:", "found:", "reason:", "> Task ", "Error:", "Caused by:", "at com.playhm.", "expected", "but was", "missing binding", "Duplicate", "lint", "Lint"])]
+              # include surrounding lines for javac errors
+              idxs = set()
+              for i, l in enumerate(lines):
+                  if ".java:" in l and "error:" in l:
+                      for j in range(max(0, i-1), min(len(lines), i+6)): idxs.add(j)
+                  elif any(k in l for k in ["FAILED", "FAILURE:", "What went wrong:", "Caused by:", "AssertionError", "ComparisonFailure", "RuntimeException", "NullPointerException", "IllegalStateException", "IllegalArgumentException", "Hilt", "Dagger", "Room", "error: ["]):
+                      for j in range(max(0, i-1), min(len(lines), i+4)): idxs.add(j)
+              merged = [lines[i] for i in sorted(idxs)] if idxs else keep
+              if merged:
+                  out.append(f"=== {name} ({len(merged)} lines) ===\n" + "\n".join(merged[:500]))
+          summary = "\n\n".join(out)[-55000:] or "No log files captured."
+          payload = {
+              "name": "CI Failure Log",
+              "head_sha": os.environ["GITHUB_SHA"],
+              "status": "completed",
+              "conclusion": "failure",
+              "output": {"title": "Gradle Failure Diagnostics", "summary": "```text\n" + summary + "\n```"},
+          }
+          subprocess.run(["gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/check-runs", "--input", "-"], input=json.dumps(payload), text=True, check=False)
+          EOF
 
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4

@@ -19,7 +19,7 @@ public class AndroidLibraryConventionPlugin implements Plugin<Project> {
                 ext.getDefaultConfig().consumerProguardFiles("consumer-rules.pro");
             }
             ext.getTestOptions().setAnimationsDisabled(true);
-            ext.getTestOptions().unitTests(JavaAndroid::configureUnitTests);
+            JavaAndroid.configureUnitTests(target, ext.getTestOptions().getUnitTests());
         });
 
         VersionCatalog libs = ProjectExtensions.libs(target);

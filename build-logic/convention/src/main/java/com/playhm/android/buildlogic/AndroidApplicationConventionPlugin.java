@@ -16,7 +16,7 @@ public class AndroidApplicationConventionPlugin implements Plugin<Project> {
             ext.getBuildFeatures().setViewBinding(true);
             ext.getBuildFeatures().setBuildConfig(true);
             ext.getTestOptions().setAnimationsDisabled(true);
-            ext.getTestOptions().unitTests(JavaAndroid::configureUnitTests);
+            JavaAndroid.configureUnitTests(target, ext.getTestOptions().getUnitTests());
         });
     }
 }

@@ -7,6 +7,7 @@ import org.gradle.api.Project;
 import org.gradle.api.artifacts.VersionCatalog;
 import org.gradle.api.plugins.JavaPluginExtension;
 import org.gradle.api.tasks.compile.JavaCompile;
+import org.gradle.api.tasks.testing.Test;
 
 final class JavaAndroid {
     private JavaAndroid() {
@@ -37,10 +38,10 @@ final class JavaAndroid {
         );
     }
 
-    static void configureUnitTests(UnitTestOptions unitTests) {
+    static void configureUnitTests(Project project, UnitTestOptions unitTests) {
         unitTests.setIncludeAndroidResources(true);
         unitTests.setReturnDefaultValues(true);
-        unitTests.all(test -> {
+        project.getTasks().withType(Test.class).configureEach(test -> {
             test.systemProperty(
                 "robolectric.dependency.repo.url",
                 "https://maven-central.storage-download.googleapis.com/maven2/"
