@@ -1,0 +1,53 @@
+plugins {
+    id("java-gradle-plugin")
+}
+
+group = "com.playhm.android.buildlogic"
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+dependencies {
+    compileOnly(libs.android.gradlePlugin)
+    compileOnly(libs.android.tools.common)
+}
+
+tasks.named("validatePlugins") {
+    enableStricterValidation.set(true)
+    failOnWarning.set(true)
+}
+
+gradlePlugin {
+    plugins {
+        androidApplication {
+            id = "playhm.android.application"
+            implementationClass = "com.playhm.android.buildlogic.AndroidApplicationConventionPlugin"
+        }
+        androidLibrary {
+            id = "playhm.android.library"
+            implementationClass = "com.playhm.android.buildlogic.AndroidLibraryConventionPlugin"
+        }
+        androidLibraryViewBinding {
+            id = "playhm.android.library.viewbinding"
+            implementationClass = "com.playhm.android.buildlogic.AndroidLibraryViewBindingConventionPlugin"
+        }
+        androidFeature {
+            id = "playhm.android.feature"
+            implementationClass = "com.playhm.android.buildlogic.AndroidFeatureConventionPlugin"
+        }
+        androidRoom {
+            id = "playhm.android.room"
+            implementationClass = "com.playhm.android.buildlogic.AndroidRoomConventionPlugin"
+        }
+        hilt {
+            id = "playhm.hilt"
+            implementationClass = "com.playhm.android.buildlogic.HiltConventionPlugin"
+        }
+        jvmLibrary {
+            id = "playhm.jvm.library"
+            implementationClass = "com.playhm.android.buildlogic.JvmLibraryConventionPlugin"
+        }
+    }
+}

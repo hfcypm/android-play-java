@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- PlayHM 18 Semantic Palette Attributes (1:1 parity with next-play-hm/src/app/globals.css & skins.css) -->
+    <attr name="palBgTop" format="color" />
+    <attr name="palBgMid" format="color" />
+    <attr name="palBgBottom" format="color" />
+
+    <attr name="palCard" format="color" />
+    <attr name="palCardBorder" format="color" />
+    <attr name="palCardShadow" format="color" />
+
+    <attr name="palTextPrimary" format="color" />
+    <attr name="palTextSecondary" format="color" />
+    <attr name="palTextTertiary" format="color" />
+
+    <attr name="palAccent" format="color" />
+    <attr name="palIdle" format="color" />
+
+    <attr name="palPill" format="color" />
+    <attr name="palPillShadow" format="color" />
+
+    <attr name="palBar" format="color" />
+    <attr name="palBarBorder" format="color" />
+    <attr name="palBarShadow" format="color" />
+
+    <attr name="palMuted" format="color" />
+    <attr name="palInput" format="color" />
+    <attr name="palPopover" format="color" />
+    <!-- Reusable LiquidGlassTabBar Custom Attributes -->
+    <declare-styleable name="LiquidGlassTabBar">
+        <attr name="lgtbCornerRadius" format="dimension" />
+        <attr name="lgtbInnerPadding" format="dimension" />
+        <attr name="lgtbCompactScale" format="float" />
+        <attr name="lgtbRefractionScale" format="float" />
+        <attr name="lgtbGlassTint" format="color" />
+        <attr name="lgtbGlassBorderColor" format="color" />
+        <attr name="lgtbDropletTint" format="color" />
+        <attr name="lgtbActiveColor" format="color" />
+        <attr name="lgtbInactiveColor" format="color" />
+        <attr name="lgtbAutoCollapseOnScroll" format="boolean" />
+    </declare-styleable>
+</resources>

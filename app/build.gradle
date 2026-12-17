@@ -1,0 +1,126 @@
+plugins {
+    alias(libs.plugins.playhm.android.application)
+    alias(libs.plugins.playhm.hilt)
+}
+
+android {
+    namespace = "com.playhm.android"
+
+    signingConfigs {
+        sharedDebug {
+            storeFile file("keystore/playhm-shared-debug.p12")
+            storeType "PKCS12"
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+        }
+    }
+
+    defaultConfig {
+        applicationId = "com.playhm.android"
+        versionCode = 2
+        versionName = "1.0.1"
+        testInstrumentationRunner = "com.playhm.android.HiltTestRunner"
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.sharedDebug
+            minifyEnabled false
+        }
+        release {
+            signingConfig signingConfigs.sharedDebug
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+    }
+
+    buildFeatures {
+        viewBinding = true
+        buildConfig = true
+    }
+
+    lint {
+        abortOnError = true
+        checkReleaseBuilds = false
+        disable += [
+            "AndroidGradlePluginVersion",
+            "GradleDependency",
+            "NewerVersionAvailable",
+            "OldTargetApi",
+            "UnusedResources",
+            "VectorPath",
+            "ContentDescription",
+            "SetTextI18n",
+            "HardcodedText",
+            "ClickableViewAccessibility",
+            "SmallSp",
+            "UnknownNullness",
+            "ObsoleteSdkInt",
+            "NotifyDataSetChanged",
+            "InflateParams",
+        ]
+    }
+}
+
+dependencies {
+    implementation project(":core:common")
+    implementation project(":core:model")
+    implementation project(":core:datastore")
+    implementation project(":core:database")
+    implementation project(":core:network")
+    implementation project(":core:reader")
+    implementation project(":core:domain")
+    implementation project(":core:data")
+    implementation project(":core:designsystem")
+    implementation project(":core:ui")
+
+    implementation project(":feature:home")
+    implementation project(":feature:project")
+    implementation project(":feature:official")
+    implementation project(":feature:system")
+    implementation project(":feature:mine")
+    implementation project(":feature:auth")
+    implementation project(":feature:reader")
+    implementation project(":feature:lab")
+    implementation project(":feature:market")
+
+    implementation libs.androidx.core
+    implementation libs.androidx.core.splashscreen
+    implementation libs.androidx.appcompat
+    implementation libs.androidx.activity
+    implementation libs.androidx.fragment
+    implementation libs.androidx.lifecycle.runtime
+    implementation libs.androidx.lifecycle.viewmodel
+    implementation libs.androidx.window
+    implementation libs.google.material
+    implementation libs.glide
+    implementation libs.timber
+
+    testImplementation project(":core:testing")
+    testImplementation project(":core:reader")
+    testImplementation project(":core:data")
+    testImplementation project(":core:database")
+    testImplementation libs.room.runtime
+    testImplementation libs.junit4
+    testImplementation libs.truth
+    testImplementation libs.robolectric
+    testImplementation libs.androidx.test.core
+    testImplementation libs.androidx.test.ext.junit
+    testImplementation libs.hilt.android.testing
+    testAnnotationProcessor libs.hilt.compiler
+
+    androidTestImplementation project(":core:testing")
+    androidTestImplementation project(":core:data")
+    androidTestImplementation project(":core:reader")
+    androidTestImplementation libs.androidx.test.core
+    androidTestImplementation libs.androidx.test.ext.junit
+    androidTestImplementation libs.androidx.test.runner
+    androidTestImplementation libs.androidx.test.espresso.core
+    androidTestImplementation libs.hilt.android.testing
+    androidTestAnnotationProcessor libs.hilt.compiler
+}
