@@ -21,6 +21,8 @@ import org.junit.Test;
 
 public class DomainUseCasesTest {
     private static final class LocalAuthRepository implements AuthRepository {
+        private final com.playhm.android.core.common.session.SessionFence fence = new com.playhm.android.core.common.session.SessionFence();
+        @Override public com.playhm.android.core.common.session.SessionFence sessionFence() { return fence; }
         private final MutableStateHolder<AuthSessionState> session = new MutableStateHolder<>(AuthSessionState.Unauthenticated.INSTANCE);
         private final User demo = new User(1L, "alice", "Alice", "", "", 100, 1, 1);
         @NonNull @Override public StateHolder<AuthSessionState> getSessionState() { return session; }
@@ -28,7 +30,8 @@ public class DomainUseCasesTest {
         @NonNull @Override public AppResult<User> refreshUserInfo() { return AppResult.success(null); }
         @NonNull @Override public AppResult<User> login(@NonNull String u, @NonNull String p) { return AppResult.success(demo); }
         @NonNull @Override public AppResult<User> register(@NonNull String u, @NonNull String p, @NonNull String r) { return AppResult.success(demo); }
-        @NonNull @Override public AppResult<Unit> logout() { return AppResult.success(Unit.INSTANCE); }
+        @Override public long logout() { return fence.advance(ignored -> session.setValue(AuthSessionState.Unauthenticated.INSTANCE)); }
+        @Override public long expireSession() { return logout(); }
     }
 
     private static final class LocalHistoryRepository implements HistoryRepository {

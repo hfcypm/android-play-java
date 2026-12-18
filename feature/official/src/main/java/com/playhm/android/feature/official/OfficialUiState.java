@@ -2,8 +2,9 @@ package com.playhm.android.feature.official;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import com.playhm.android.core.model.*;
-import java.util.*;
+import com.playhm.android.core.model.Article;
+import com.playhm.android.core.model.WxChapter;
+import java.util.List;
 
 public final class OfficialUiState {
     @NonNull public final List<WxChapter> chapters;
@@ -16,5 +17,4 @@ public final class OfficialUiState {
         this.chapters = chapters; this.selectedAccountId = selectedAccountId; this.articles = articles;
         this.isLoading = isLoading; this.isRefreshing = isRefreshing; this.isLoadingMore = isLoadingMore; this.hasMore = hasMore; this.error = error;
     }
-    public static OfficialUiState initial() { return new OfficialUiState(Collections.emptyList(), -1L, Collections.emptyList(), true, false, false, true, null); }
 }

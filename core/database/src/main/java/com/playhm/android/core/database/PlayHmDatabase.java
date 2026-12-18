@@ -19,7 +19,7 @@ import com.playhm.android.core.database.entity.WatchlistStockEntity;
         WatchlistStockEntity.class
     },
     version = 2,
-    exportSchema = false
+    exportSchema = true
 )
 public abstract class PlayHmDatabase extends RoomDatabase {
     public abstract HistoryDao historyDao();

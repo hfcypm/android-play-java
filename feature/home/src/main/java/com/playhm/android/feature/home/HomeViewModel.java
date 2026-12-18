@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel;
 import com.playhm.android.core.common.async.*;
 import com.playhm.android.core.common.error.WanError;
 import com.playhm.android.core.common.result.AppResult;
+import com.playhm.android.core.common.session.SessionFence;
 import com.playhm.android.core.domain.repository.*;
 import com.playhm.android.core.domain.usecase.RecordArticleVisitUseCase;
 import com.playhm.android.core.model.*;
@@ -18,6 +19,9 @@ public class HomeViewModel extends ViewModel {
     private final HomeRepository homeRepository;
     private final MineRepository mineRepository;
     private final AuthRepository authRepository;
+    private final SessionFence sessions;
+    private final Subscription sessionSubscription;
+    private long collectGeneration; // guarded by SessionFence
     private final RecordArticleVisitUseCase recordArticleVisitUseCase;
     private final PlayHmExecutors executors;
     private final TaskScope scope = new TaskScope();
@@ -32,6 +36,21 @@ public class HomeViewModel extends ViewModel {
                          RecordArticleVisitUseCase recordArticleVisitUseCase, PlayHmExecutors executors) {
         this.homeRepository = homeRepository; this.mineRepository = mineRepository; this.authRepository = authRepository;
         this.recordArticleVisitUseCase = recordArticleVisitUseCase; this.executors = executors;
+        sessions = authRepository.sessionFence();
+        collectGeneration = sessions.current();
+        sessionSubscription = authRepository.getSessionState().observe(ignored -> sessions.read(() -> {
+            long current = sessions.current();
+            if (collectGeneration != current) {
+                collectGeneration = current;
+                _uiState.update(s -> {
+                    if (s.articles.stream().noneMatch(a -> a.collect)) return s;
+                    List<Article> cleared = new ArrayList<>(s.articles.size());
+                    for (Article a : s.articles) cleared.add(a.collect ? a.withCollect(false) : a);
+                    return withArticles(s, cleared);
+                });
+            }
+            return null;
+        }));
         loadInitial(false);
     }
 
@@ -84,24 +103,31 @@ public class HomeViewModel extends ViewModel {
     public void onArticleClicked(@NonNull Article a) { scope.submit(executors.io, () -> recordArticleVisitUseCase.invoke(a.link, a.title)); }
     public void onBannerClicked(@NonNull Banner b) { if (!b.link.isBlank()) scope.submit(executors.io, () -> recordArticleVisitUseCase.invoke(b.link, b.title)); }
 
-    public void toggleCollect(@NonNull Article article) {
-        scope.submit(executors.io, () -> {
-            AppResult<Unit> res = article.collect ? mineRepository.uncollectFromFeed(article.id) : mineRepository.collectArticle(article.id);
-            if (res instanceof AppResult.Success<?>) {
-                boolean updated = !article.collect;
-                _uiState.update(s -> {
-                    List<Article> list = new ArrayList<>(s.articles.size());
-                    for (Article a : s.articles) list.add(a.id == article.id ? a.withCollect(updated) : a);
-                    return new HomeUiState(s.banners, list, s.isInitialLoading, s.isRefreshing, s.isLoadingMore, s.hasMore, s.error);
-                });
-            } else if (res instanceof AppResult.Error<Unit> err) {
-                if (WanError.isNotLoggedInError(err.error)) {
-                    authRepository.refreshUserInfo();
-                    _events.emit(HomeUiEvent.RequireLogin.INSTANCE);
-                } else _events.emit(new HomeUiEvent.ShowMessage(err.error, null));
-            }
-        });
+    private static HomeUiState withArticles(HomeUiState s, List<Article> articles) {
+        return new HomeUiState(s.banners, articles, s.isInitialLoading, s.isRefreshing, s.isLoadingMore, s.hasMore, s.error);
     }
 
-    @Override protected void onCleared() { scope.cancelAll(); super.onCleared(); }
+    public void toggleCollect(@NonNull Article article) {
+        long generation = sessions.current();
+        scope.submit(executors.io, () -> sessions.inRequest(generation, () -> {
+            AppResult<Unit> result = article.collect ? mineRepository.uncollectFromFeed(article.id) : mineRepository.collectArticle(article.id);
+            if (WanError.isNotLoggedInError(result.getError()) && !scope.isCancelled()) {
+                long expired = authRepository.expireSession();
+                sessions.commit(expired, () -> { if (!scope.isCancelled()) _events.emit(HomeUiEvent.RequireLogin.INSTANCE); });
+                return null;
+            }
+            sessions.commit(generation, () -> {
+                if (scope.isCancelled()) return;
+                if (result.isSuccess()) _uiState.update(s -> {
+                    List<Article> list = new ArrayList<>(s.articles.size());
+                    for (Article a : s.articles) list.add(a.id == article.id ? a.withCollect(!article.collect) : a);
+                    return withArticles(s, list);
+                });
+                else _events.emit(new HomeUiEvent.ShowMessage(result.getError(), null));
+            });
+            return null;
+        }));
+    }
+
+    @Override protected void onCleared() { sessionSubscription.close(); scope.cancelAll(); super.onCleared(); }
 }

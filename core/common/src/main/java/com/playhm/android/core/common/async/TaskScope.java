@@ -7,6 +7,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -54,23 +55,28 @@ public final class TaskScope {
     @NonNull
     public Future<?> launch(@NonNull ExecutorService executor, @NonNull Runnable task) {
         if (cancelled.get()) return CompletableFuture.completedFuture(null);
-        Future<?>[] holder = new Future<?>[1];
-        Future<?> f = executor.submit(() -> {
+        FutureTask<Void> future = new FutureTask<>(() -> {
             try {
                 if (!cancelled.get()) task.run();
             } catch (CancellationException ignored) {
                 // ignore expected cancellation
-            } finally {
-                if (holder[0] != null) futures.remove(holder[0]);
             }
-        });
-        holder[0] = f;
-        futures.add(f);
+        }, null) {
+            @Override protected void done() { futures.remove(this); }
+        };
+        // Register before execute: an inline or fast executor can complete before execute returns.
+        futures.add(future);
         if (cancelled.get()) {
-            f.cancel(true);
-            futures.remove(f);
+            future.cancel(true);
+        } else {
+            try {
+                executor.execute(future);
+            } catch (RuntimeException e) {
+                future.cancel(false);
+                throw e;
+            }
         }
-        return f;
+        return future;
     }
 
     @NonNull

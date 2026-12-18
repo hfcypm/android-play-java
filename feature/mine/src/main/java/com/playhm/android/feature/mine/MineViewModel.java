@@ -6,12 +6,15 @@ import androidx.lifecycle.ViewModel;
 import com.playhm.android.core.common.async.*;
 import com.playhm.android.core.common.error.WanError;
 import com.playhm.android.core.common.result.AppResult;
+import com.playhm.android.core.common.session.SessionFence;
 import com.playhm.android.core.domain.repository.*;
 import com.playhm.android.core.domain.usecase.*;
 import com.playhm.android.core.model.*;
 import dagger.hilt.android.lifecycle.HiltViewModel;
 import java.util.*;
 import java.util.function.Consumer;
+import java.util.function.LongConsumer;
+import java.util.function.Supplier;
 import javax.inject.Inject;
 
 @HiltViewModel
@@ -20,6 +23,8 @@ public class MineViewModel extends ViewModel {
     private static final long AUTO_REFRESH_COOLDOWN_MS = 10_000L;
 
     private final AuthRepository authRepo;
+    private final SessionFence sessions;
+    private long dataGeneration;
     private final MineRepository mineRepo;
     private final HistoryRepository historyRepo;
     private final SettingsRepository settingsRepo;
@@ -40,11 +45,22 @@ public class MineViewModel extends ViewModel {
                                  SettingsRepository settingsRepo, AddShareUseCase addShareUseCase,
                                  RecordArticleVisitUseCase recordVisit, PlayHmExecutors executors) {
         this.authRepo = authRepo; this.mineRepo = mineRepo; this.historyRepo = historyRepo;
+        sessions = authRepo.sessionFence();
+        dataGeneration = sessions.current();
         this.settingsRepo = settingsRepo; this.addShareUseCase = addShareUseCase;
         this.recordVisit = recordVisit; this.executors = executors;
         _uiState = new MutableStateHolder<>(combine());
         uiState = _uiState;
-        subs.add(authRepo.getSessionState().observe(v -> recompute()));
+        subs.add(authRepo.getSessionState().observe(v -> sessions.read(() -> {
+            long current = sessions.current();
+            if (dataGeneration != current) {
+                dataGeneration = current;
+                lastAutoRefreshMs = 0L;
+                internalState.update(s -> MineInternalState.initial(s.activeTab));
+            }
+            recompute();
+            return null;
+        })));
         subs.add(settingsRepo.getUserSettings().observe(v -> recompute()));
         subs.add(historyRepo.getHistoryEntries().observe(v -> recompute()));
         subs.add(internalState.observe(v -> recompute()));
@@ -58,7 +74,30 @@ public class MineViewModel extends ViewModel {
         return new MineUiState(authRepo.getSessionState().getValue(), settingsRepo.getUserSettings().getValue(),
             h, rt, today, TrendAnalytics.sumTrend(rt), internalState.getValue());
     }
-    private void recompute() { _uiState.setValue(combine()); }
+    private void recompute() {
+        sessions.read(() -> {
+            // Cookie listeners may run inside a transition before the new auth state is published.
+            if (dataGeneration == sessions.current()) _uiState.setValue(combine());
+            return null;
+        });
+    }
+
+    private void submitForSession(LongConsumer work) {
+        long generation = sessions.current();
+        scope.submit(executors.io, () -> sessions.inRequest(generation, () -> {
+            work.accept(generation);
+            return null;
+        }));
+    }
+
+    private void applyResult(long generation, Runnable effect) {
+        sessions.commit(generation, () -> { if (!scope.isCancelled()) effect.run(); });
+    }
+
+    private <T> void request(long generation, Supplier<AppResult<T>> load, Consumer<AppResult<T>> apply) {
+        AppResult<T> result = sessions.inRequest(generation, load);
+        applyResult(generation, () -> apply.accept(result));
+    }
     private void editInternal(Consumer<MineInternalState.Builder> fn) {
         internalState.update(s -> { MineInternalState.Builder b = s.toBuilder(); fn.accept(b); return b.build(); });
     }
@@ -68,11 +107,13 @@ public class MineViewModel extends ViewModel {
         long now = System.currentTimeMillis();
         if (!force && now - lastAutoRefreshMs < AUTO_REFRESH_COOLDOWN_MS) return;
         lastAutoRefreshMs = now;
-        scope.submit(executors.io, () -> {
+        submitForSession(generation -> {
             AppResult<User> res = authRepo.refreshUserInfo();
             if (res instanceof AppResult.Success<User> ok && ok.data != null) {
-                editInternal(b -> b.coinHiddenBy401 = false);
-                loadCollectFirst(); loadShareFirst(); loadCoinRecordsFirst();
+                applyResult(generation, () -> editInternal(b -> b.coinHiddenBy401 = false));
+                loadCollectFirst(generation);
+                loadShareFirst(generation);
+                loadCoinRecordsFirst(generation);
             }
         });
     }
@@ -80,8 +121,8 @@ public class MineViewModel extends ViewModel {
     public void selectContentTab(@NonNull MineContentTab tab) {
         editInternal(b -> b.activeTab = tab);
         boolean authed = isSessionUserPresent();
-        if (tab == MineContentTab.COLLECT && authed && internalState.getValue().collectItems.isEmpty()) scope.submit(executors.io, this::loadCollectFirst);
-        else if (tab == MineContentTab.SHARE && authed && internalState.getValue().shareItems.isEmpty()) scope.submit(executors.io, this::loadShareFirst);
+        if (tab == MineContentTab.COLLECT && authed && internalState.getValue().collectItems.isEmpty()) submitForSession(this::loadCollectFirst);
+        else if (tab == MineContentTab.SHARE && authed && internalState.getValue().shareItems.isEmpty()) submitForSession(this::loadShareFirst);
     }
 
     public void setCollectSearchQuery(@NonNull String q) { editInternal(b -> b.collectSearchQuery = q); }
@@ -93,98 +134,96 @@ public class MineViewModel extends ViewModel {
             editInternal(b -> { Set<MineContentTab> ns = new HashSet<>(b.expandedTabs); ns.add(tab); b.expandedTabs = ns; });
             return;
         }
-        if (tab == MineContentTab.COLLECT && st.collectHasMore) scope.submit(executors.io, this::loadMoreCollect);
-        else if (tab == MineContentTab.SHARE && st.shareHasMore) scope.submit(executors.io, this::loadMoreShares);
+        if (tab == MineContentTab.COLLECT && st.collectHasMore) submitForSession(this::loadMoreCollect);
+        else if (tab == MineContentTab.SHARE && st.shareHasMore) submitForSession(this::loadMoreShares);
         else if (tab == MineContentTab.HISTORY) editInternal(b -> { Set<MineContentTab> ns = new HashSet<>(b.expandedTabs); ns.remove(tab); b.expandedTabs = ns; });
     }
 
     public void toggleCoinPanel(@NonNull CoinPanelMode target) {
         CoinPanelMode next = internalState.getValue().coinPanelMode == target ? CoinPanelMode.NONE : target;
         editInternal(b -> b.coinPanelMode = next);
-        if (next == CoinPanelMode.RECORDS && internalState.getValue().coinRecords.isEmpty()) scope.submit(executors.io, this::loadCoinRecordsFirst);
-        else if (next == CoinPanelMode.RANK && internalState.getValue().coinRanks.isEmpty()) scope.submit(executors.io, this::loadCoinRankFirst);
+        if (next == CoinPanelMode.RECORDS && internalState.getValue().coinRecords.isEmpty()) submitForSession(this::loadCoinRecordsFirst);
+        else if (next == CoinPanelMode.RANK && internalState.getValue().coinRanks.isEmpty()) submitForSession(this::loadCoinRankFirst);
     }
 
     public void expandOrLoadMoreCoinPanel() {
         MineInternalState st = internalState.getValue();
         if (st.coinPanelMode == CoinPanelMode.RECORDS) {
             if (!st.coinRecordsExpanded) editInternal(b -> b.coinRecordsExpanded = true);
-            else if (st.coinRecordsHasMore) scope.submit(executors.io, this::loadMoreCoinRecords);
+            else if (st.coinRecordsHasMore) submitForSession(this::loadMoreCoinRecords);
         } else if (st.coinPanelMode == CoinPanelMode.RANK) {
             if (!st.coinRanksExpanded) editInternal(b -> b.coinRanksExpanded = true);
-            else if (st.coinRanksHasMore) scope.submit(executors.io, this::loadMoreCoinRanks);
+            else if (st.coinRanksHasMore) submitForSession(this::loadMoreCoinRanks);
         }
     }
 
-    private void loadCollectFirst() {
-        AppResult<PageData<CollectArticle>> r = mineRepo.getCollectedArticles(0);
-        if (r instanceof AppResult.Success<PageData<CollectArticle>> ok) editInternal(b -> { b.collectItems = ok.data.items; b.collectHasMore = ok.data.hasNextPage(); b.collectCurrentPage = 0; });
-        else if (r instanceof AppResult.Error<PageData<CollectArticle>> e) handle401(e.error);
+    private void loadCollectFirst(long generation) { loadCollect(generation, 0); }
+    private void loadMoreCollect(long generation) { loadCollect(generation, internalState.getValue().collectCurrentPage + 1); }
+    private void loadCollect(long generation, int page) {
+        AppResult<PageData<CollectArticle>> result = sessions.inRequest(generation, () -> mineRepo.getCollectedArticles(page));
+        applyResult(generation, () -> {
+            if (result instanceof AppResult.Success<PageData<CollectArticle>> ok) editInternal(b -> {
+                b.collectItems = page == 0 ? ok.data.items : merge(b.collectItems, ok.data.items, item -> item.id);
+                b.collectHasMore = ok.data.hasNextPage(); b.collectCurrentPage = page;
+            });
+            else if (page != 0) _events.emit(new MineUiEvent.ToastError(result.getError()));
+        });
+        if (page == 0) handle401(generation, result.getError());
     }
-    private void loadMoreCollect() {
-        int next = internalState.getValue().collectCurrentPage + 1;
-        AppResult<PageData<CollectArticle>> r = mineRepo.getCollectedArticles(next);
-        if (r instanceof AppResult.Success<PageData<CollectArticle>> ok) editInternal(b -> {
-            Map<Long, CollectArticle> m = new LinkedHashMap<>();
-            for (CollectArticle x : b.collectItems) m.put(x.id, x);
-            for (CollectArticle x : ok.data.items) m.putIfAbsent(x.id, x);
-            b.collectItems = new ArrayList<>(m.values()); b.collectHasMore = ok.data.hasNextPage(); b.collectCurrentPage = next;
-        }); else if (r instanceof AppResult.Error<PageData<CollectArticle>> e) _events.emit(new MineUiEvent.ToastError(e.error));
+
+    private void loadShareFirst(long generation) { loadShares(generation, 1); }
+    private void loadMoreShares(long generation) { loadShares(generation, internalState.getValue().shareCurrentPage + 1); }
+    private void loadShares(long generation, int page) {
+        AppResult<PageData<Article>> result = sessions.inRequest(generation, () -> mineRepo.getMyShares(page));
+        applyResult(generation, () -> {
+            if (result instanceof AppResult.Success<PageData<Article>> ok) editInternal(b -> {
+                b.shareItems = page == 1 ? ok.data.items : merge(b.shareItems, ok.data.items, item -> item.id);
+                b.shareHasMore = ok.data.hasNextPage(); b.shareCurrentPage = page;
+            });
+            else if (page != 1) _events.emit(new MineUiEvent.ToastError(result.getError()));
+        });
+        if (page == 1) handle401(generation, result.getError());
     }
-    private void loadShareFirst() {
-        AppResult<PageData<Article>> r = mineRepo.getMyShares(1);
-        if (r instanceof AppResult.Success<PageData<Article>> ok) editInternal(b -> { b.shareItems = ok.data.items; b.shareHasMore = ok.data.hasNextPage(); b.shareCurrentPage = 1; });
-        else if (r instanceof AppResult.Error<PageData<Article>> e) handle401(e.error);
+
+    private void loadCoinRecordsFirst(long generation) { loadCoinRecords(generation, 1); }
+    private void loadMoreCoinRecords(long generation) { loadCoinRecords(generation, internalState.getValue().coinRecordsCurrentPage + 1); }
+    private void loadCoinRecords(long generation, int page) {
+        request(generation, () -> mineRepo.getCoinRecords(page), result -> {
+            if (result instanceof AppResult.Success<PageData<CoinRecord>> ok) editInternal(b -> {
+                b.coinRecords = page == 1 ? ok.data.items : merge(b.coinRecords, ok.data.items, item -> item.id);
+                b.coinRecordsHasMore = ok.data.hasNextPage(); b.coinRecordsCurrentPage = page;
+            });
+            else if (page == 1 && WanError.isNotLoggedInError(result.getError())) editInternal(b -> b.coinHiddenBy401 = true);
+            else if (page != 1) _events.emit(new MineUiEvent.ToastError(result.getError()));
+        });
     }
-    private void loadMoreShares() {
-        int next = internalState.getValue().shareCurrentPage + 1;
-        AppResult<PageData<Article>> r = mineRepo.getMyShares(next);
-        if (r instanceof AppResult.Success<PageData<Article>> ok) editInternal(b -> {
-            Map<Long, Article> m = new LinkedHashMap<>();
-            for (Article x : b.shareItems) m.put(x.id, x);
-            for (Article x : ok.data.items) m.putIfAbsent(x.id, x);
-            b.shareItems = new ArrayList<>(m.values()); b.shareHasMore = ok.data.hasNextPage(); b.shareCurrentPage = next;
-        }); else if (r instanceof AppResult.Error<PageData<Article>> e) _events.emit(new MineUiEvent.ToastError(e.error));
+
+    private void loadCoinRankFirst(long generation) { loadCoinRanks(generation, 1); }
+    private void loadMoreCoinRanks(long generation) { loadCoinRanks(generation, internalState.getValue().coinRanksCurrentPage + 1); }
+    private void loadCoinRanks(long generation, int page) {
+        request(generation, () -> mineRepo.getCoinRank(page, false), result -> {
+            if (result instanceof AppResult.Success<PageData<CoinRankEntry>> ok) editInternal(b -> {
+                b.coinRanks = page == 1 ? ok.data.items : merge(b.coinRanks, ok.data.items, item -> item.userId);
+                b.coinRanksHasMore = ok.data.hasNextPage(); b.coinRanksCurrentPage = page;
+            });
+            else _events.emit(new MineUiEvent.ToastError(result.getError()));
+        });
     }
-    private void loadCoinRecordsFirst() {
-        AppResult<PageData<CoinRecord>> r = mineRepo.getCoinRecords(1);
-        if (r instanceof AppResult.Success<PageData<CoinRecord>> ok) editInternal(b -> { b.coinRecords = ok.data.items; b.coinRecordsHasMore = ok.data.hasNextPage(); b.coinRecordsCurrentPage = 1; });
-        else if (r instanceof AppResult.Error<PageData<CoinRecord>> e && WanError.isNotLoggedInError(e.error)) editInternal(b -> b.coinHiddenBy401 = true);
-    }
-    private void loadMoreCoinRecords() {
-        int next = internalState.getValue().coinRecordsCurrentPage + 1;
-        AppResult<PageData<CoinRecord>> r = mineRepo.getCoinRecords(next);
-        if (r instanceof AppResult.Success<PageData<CoinRecord>> ok) editInternal(b -> {
-            Map<Long, CoinRecord> m = new LinkedHashMap<>();
-            for (CoinRecord x : b.coinRecords) m.put(x.id, x);
-            for (CoinRecord x : ok.data.items) m.putIfAbsent(x.id, x);
-            b.coinRecords = new ArrayList<>(m.values()); b.coinRecordsHasMore = ok.data.hasNextPage(); b.coinRecordsCurrentPage = next;
-        }); else if (r instanceof AppResult.Error<PageData<CoinRecord>> e) _events.emit(new MineUiEvent.ToastError(e.error));
-    }
-    private void loadCoinRankFirst() {
-        AppResult<PageData<CoinRankEntry>> r = mineRepo.getCoinRank(1, false);
-        if (r instanceof AppResult.Success<PageData<CoinRankEntry>> ok) editInternal(b -> { b.coinRanks = ok.data.items; b.coinRanksHasMore = ok.data.hasNextPage(); b.coinRanksCurrentPage = 1; });
-        else if (r instanceof AppResult.Error<PageData<CoinRankEntry>> e) _events.emit(new MineUiEvent.ToastError(e.error));
-    }
-    private void loadMoreCoinRanks() {
-        int next = internalState.getValue().coinRanksCurrentPage + 1;
-        AppResult<PageData<CoinRankEntry>> r = mineRepo.getCoinRank(next, false);
-        if (r instanceof AppResult.Success<PageData<CoinRankEntry>> ok) editInternal(b -> {
-            Map<Long, CoinRankEntry> m = new LinkedHashMap<>();
-            for (CoinRankEntry x : b.coinRanks) m.put(x.userId, x);
-            for (CoinRankEntry x : ok.data.items) m.putIfAbsent(x.userId, x);
-            b.coinRanks = new ArrayList<>(m.values()); b.coinRanksHasMore = ok.data.hasNextPage(); b.coinRanksCurrentPage = next;
-        }); else if (r instanceof AppResult.Error<PageData<CoinRankEntry>> e) _events.emit(new MineUiEvent.ToastError(e.error));
+
+    private static <T> List<T> merge(List<T> first, List<T> next, java.util.function.ToLongFunction<T> id) {
+        Map<Long, T> items = new LinkedHashMap<>();
+        for (T row : first) items.put(id.applyAsLong(row), row);
+        for (T row : next) items.putIfAbsent(id.applyAsLong(row), row);
+        return new ArrayList<>(items.values());
     }
 
     public void uncollectFromFavorites(@NonNull CollectArticle item) {
-        scope.submit(executors.io, () -> {
-            AppResult<Unit> r = mineRepo.uncollect(item.id, item.originId);
+        submitForSession(generation -> request(generation, () -> mineRepo.uncollect(item.id, item.originId), r -> {
             if (r instanceof AppResult.Success<?>) {
                 editInternal(b -> { List<CollectArticle> l = new ArrayList<>(); for (CollectArticle c : b.collectItems) if (c.id != item.id) l.add(c); b.collectItems = l; });
                 _events.emit(new MineUiEvent.ToastRes(com.playhm.android.core.designsystem.R.string.mine_uncollected));
             } else if (r instanceof AppResult.Error<Unit> e) _events.emit(new MineUiEvent.ToastError(e.error));
-        });
+        }));
     }
 
     public boolean submitNewShare(@NonNull String title, @NonNull String link) {
@@ -195,25 +234,26 @@ public class MineViewModel extends ViewModel {
                 : com.playhm.android.core.designsystem.R.string.mine_share_invalid_link));
             return false;
         }
-        scope.submit(executors.io, () -> {
-            AppResult<Unit> r = addShareUseCase.invoke(title, link);
-            if (r instanceof AppResult.Success<?>) {
-                editInternal(b -> b.showShareForm = false);
-                _events.emit(new MineUiEvent.ToastRes(com.playhm.android.core.designsystem.R.string.mine_share_added));
-                loadShareFirst();
-            } else if (r instanceof AppResult.Error<Unit> e) _events.emit(new MineUiEvent.ToastError(e.error));
+        submitForSession(generation -> {
+            AppResult<Unit> result = sessions.inRequest(generation, () -> addShareUseCase.invoke(title, link));
+            applyResult(generation, () -> {
+                if (result.isSuccess()) {
+                    editInternal(b -> b.showShareForm = false);
+                    _events.emit(new MineUiEvent.ToastRes(com.playhm.android.core.designsystem.R.string.mine_share_added));
+                } else _events.emit(new MineUiEvent.ToastError(result.getError()));
+            });
+            if (result.isSuccess()) loadShareFirst(generation);
         });
         return true;
     }
 
     public void deleteShare(long id) {
-        scope.submit(executors.io, () -> {
-            AppResult<Unit> r = mineRepo.deleteShare(id);
+        submitForSession(generation -> request(generation, () -> mineRepo.deleteShare(id), r -> {
             if (r instanceof AppResult.Success<?>) {
                 editInternal(b -> { List<Article> l = new ArrayList<>(); for (Article a : b.shareItems) if (a.id != id) l.add(a); b.shareItems = l; });
                 _events.emit(new MineUiEvent.ToastRes(com.playhm.android.core.designsystem.R.string.mine_share_deleted));
             } else if (r instanceof AppResult.Error<Unit> e) _events.emit(new MineUiEvent.ToastError(e.error));
-        });
+        }));
     }
 
     public void removeHistoryItem(@NonNull String link) { scope.submit(executors.io, () -> historyRepo.removeVisit(link)); }
@@ -224,16 +264,18 @@ public class MineViewModel extends ViewModel {
     public void setSkin(@NonNull AppSkin skin) { if (skin != uiState.getValue().settings.skin) scope.submit(executors.io, () -> settingsRepo.setSkin(skin)); }
 
     public void logout() {
-        scope.submit(executors.io, () -> {
-            AppResult<Unit> r = authRepo.logout();
-            if (r instanceof AppResult.Success<?>) {
-                internalState.update(s -> MineInternalState.initial(s.activeTab));
-                _events.emit(new MineUiEvent.ToastRes(com.playhm.android.core.designsystem.R.string.mine_logout_success));
-            } else if (r instanceof AppResult.Error<Unit> e) _events.emit(new MineUiEvent.ToastError(e.error));
+        submitForSession(generation -> {
+            long loggedOut = authRepo.logout();
+            applyResult(loggedOut, () -> _events.emit(new MineUiEvent.ToastRes(
+                com.playhm.android.core.designsystem.R.string.mine_logout_success)));
         });
     }
 
-    private void handle401(Throwable e) { if (WanError.isNotLoggedInError(e)) authRepo.refreshUserInfo(); }
+    private void handle401(long generation, Throwable e) {
+        if (WanError.isNotLoggedInError(e) && !scope.isCancelled()) {
+            sessions.inRequest(generation, authRepo::refreshUserInfo);
+        }
+    }
     private boolean isSessionUserPresent() {
         AuthSessionState s = authRepo.getSessionState().getValue();
         return s instanceof AuthSessionState.Authenticated || (s instanceof AuthSessionState.Error err && err.cachedUser != null);

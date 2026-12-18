@@ -8,9 +8,11 @@ import com.playhm.android.core.common.clock.Clock;
 import com.playhm.android.core.common.error.WanError;
 import com.playhm.android.core.common.error.WanErrorKind;
 import com.playhm.android.core.network.dto.WanDtos;
+import com.playhm.android.core.network.interceptor.WanSessionCookieInterceptor.DetachedLogout;
 import com.playhm.android.core.network.policy.UpstreamPathPolicy;
 import com.playhm.android.core.network.policy.UpstreamPolicy;
 import com.playhm.android.core.network.policy.WanEndpoints;
+import java.io.IOException;
 import java.lang.reflect.Type;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
@@ -78,6 +80,17 @@ public final class WanHttpClient {
         this.maxGetRetries = maxGetRetries;
         this.baseRetryDelayMs = baseRetryDelayMs;
         this.jitterMaxMs = jitterMaxMs;
+    }
+
+    /** Best-effort server logout using the previous session's cookie, without modifying the local jar. */
+    public void logoutPreviousSession(@NonNull String cookie) throws IOException, WanError {
+        Request req = new Request.Builder().url(buildFullUrl(baseUrl, WanEndpoints.logout()))
+            .header("Cookie", cookie)
+            .tag(DetachedLogout.class, new DetachedLogout())
+            .get().build();
+        try (Response ignored = okHttpClient.newCall(req).execute()) {
+            // Local logout has already happened; this response is not authoritative.
+        }
     }
 
     @NonNull

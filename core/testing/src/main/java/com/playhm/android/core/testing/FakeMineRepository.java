@@ -17,8 +17,11 @@ public final class FakeMineRepository implements MineRepository {
 
     @NonNull @Override public AppResult<PageData<CoinRecord>> getCoinRecords(int page) { return coinRecordsResult; }
     @NonNull @Override public AppResult<PageData<CoinRankEntry>> getCoinRank(int page, boolean f) { return new AppResult.Success<>(new PageData<>(Collections.emptyList(), true, 0)); }
-    @NonNull @Override public AppResult<PageData<CollectArticle>> getCollectedArticles(int page) { return collectedArticlesResult; }
-    @NonNull @Override public AppResult<Unit> collectArticle(long id) { return collectArticleResult; }
+    public java.util.function.IntFunction<AppResult<PageData<CollectArticle>>> loadCollectedArticles = page -> collectedArticlesResult;
+    public java.util.function.LongFunction<AppResult<Unit>> collect = id -> collectArticleResult;
+
+    @NonNull @Override public AppResult<PageData<CollectArticle>> getCollectedArticles(int page) { return loadCollectedArticles.apply(page); }
+    @NonNull @Override public AppResult<Unit> collectArticle(long id) { return collect.apply(id); }
     @NonNull @Override public AppResult<Unit> uncollectFromFeed(long id) { return uncollectFeedResult; }
     @NonNull @Override public AppResult<Unit> uncollect(long id, long originId) { return new AppResult.Success<>(Unit.INSTANCE); }
     @NonNull @Override public AppResult<PageData<Article>> getMyShares(int page) { return new AppResult.Success<>(new PageData<>(Collections.emptyList(), true, 0)); }

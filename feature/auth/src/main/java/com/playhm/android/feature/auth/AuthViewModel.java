@@ -14,6 +14,7 @@ import javax.inject.Inject;
 
 @HiltViewModel
 public class AuthViewModel extends ViewModel {
+    private final AuthRepository authRepository;
     private final LoginUseCase loginUseCase;
     private final RegisterUseCase registerUseCase;
     private final PlayHmExecutors executors;
@@ -26,6 +27,7 @@ public class AuthViewModel extends ViewModel {
     @Inject
     public AuthViewModel(SavedStateHandle savedStateHandle, AuthRepository authRepository,
                          LoginUseCase loginUseCase, RegisterUseCase registerUseCase, PlayHmExecutors executors) {
+        this.authRepository = authRepository;
         this.loginUseCase = loginUseCase; this.registerUseCase = registerUseCase; this.executors = executors;
         Boolean reg = savedStateHandle.get(AuthActivity.EXTRA_REGISTER);
         _uiState = new MutableStateHolder<>(new AuthUiState(Boolean.TRUE.equals(reg) ? AuthMode.REGISTER : AuthMode.LOGIN, false, null, null));
@@ -48,10 +50,17 @@ public class AuthViewModel extends ViewModel {
             : registerUseCase.validate(username, password, confirmPassword);
         if (v != null) { _uiState.update(s -> s.withSubmitting(false, v, null)); return; }
         _uiState.update(s -> s.withSubmitting(true, null, null));
+        var sessions = authRepository.sessionFence();
+        long generation = sessions.current();
         scope.submit(executors.io, () -> {
-            AppResult<User> res = mode == AuthMode.LOGIN
-                ? loginUseCase.invoke(username, password)
-                : registerUseCase.invoke(username, password, confirmPassword);
+            AppResult<User> res;
+            try {
+                res = sessions.inRequest(generation, () -> mode == AuthMode.LOGIN ? loginUseCase.invoke(username, password)
+                    : registerUseCase.invoke(username, password, confirmPassword));
+            } catch (java.util.concurrent.CancellationException cancelled) {
+                if (!scope.isCancelled()) _uiState.update(s -> s.withSubmitting(false, null, null));
+                return;
+            }
             if (res instanceof AppResult.Success<?>) {
                 _uiState.update(s -> s.withSubmitting(false, null, null));
                 _events.emit(new AuthUiEvent.Authenticated(mode));

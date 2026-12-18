@@ -55,7 +55,7 @@ public class WanHttpClientSmokeTest {
         OkHttpClient okHttp = new OkHttpClient.Builder()
             .retryOnConnectionFailure(false)
             .addInterceptor(new RequestTraceInterceptor())
-            .addInterceptor(new WanSessionCookieInterceptor(prefs))
+            .addInterceptor(new WanSessionCookieInterceptor(prefs, new com.playhm.android.core.common.session.SessionFence()))
             .build();
         client = new WanHttpClient(okHttp, WanJsonAdapters.createGson(), server.url("/").toString(),
             Clock.SYSTEM, WanHttpClient.MAX_UPSTREAM_BYTES, WanHttpClient.TOTAL_TIMEOUT_MS,

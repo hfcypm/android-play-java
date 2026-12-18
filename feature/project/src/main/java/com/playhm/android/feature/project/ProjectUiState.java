@@ -4,7 +4,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import com.playhm.android.core.model.ProjectItem;
 import com.playhm.android.core.model.ProjectTab;
-import java.util.*;
+import java.util.List;
 
 public final class ProjectUiState {
     @NonNull public final List<ProjectTab> tabs;
@@ -17,5 +17,4 @@ public final class ProjectUiState {
         this.tabs = tabs; this.selectedCid = selectedCid; this.projects = projects;
         this.isLoading = isLoading; this.isRefreshing = isRefreshing; this.isLoadingMore = isLoadingMore; this.hasMore = hasMore; this.error = error;
     }
-    public static ProjectUiState initial() { return new ProjectUiState(Collections.emptyList(), -1L, Collections.emptyList(), true, false, false, true, null); }
 }

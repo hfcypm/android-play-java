@@ -6,9 +6,21 @@ plugins {
 
 android {
     namespace = "com.playhm.android.core.database"
+    defaultConfig {
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        javaCompileOptions {
+            annotationProcessorOptions {
+                arguments += ["room.schemaLocation": file("schemas").absolutePath]
+            }
+        }
+    }
 }
 
 dependencies {
     api project(":core:common")
     api project(":core:model")
+
+    androidTestImplementation libs.androidx.test.core
+    androidTestImplementation libs.androidx.test.runner
+    androidTestImplementation libs.androidx.test.ext.junit
 }

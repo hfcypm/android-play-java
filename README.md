@@ -91,6 +91,11 @@ android-play-java/
 
 ---
 
+### Java architecture guardrails
+
+- `./gradlew verifyArchitecture` checks declared Gradle project dependencies before CI runs tests. Features cannot depend on other features or on data/network/database/datastore implementation modules. The reader feature's direct dependency on `core:reader` is explicit; `core:testing` is only allowed in test configurations.
+- `core:ui` contains `TabbedFeed`, the shared pagination state machine used by Projects and Official Accounts. Calls to repositories run on the IO executor; only the active request generation may apply a result on the main thread. Features keep their own UI state, repository contracts, and navigation.
+
 ## Documentation (`docs/`)
 
 Technical design & architecture docs imported from upstream are in [`docs/README.md`](./docs/README.md) (note: chapters `01`–`05` document the shared architecture and feature specifications; Java-specific paths and toolchain differences are summarized above). For a full Java 17 Hilt guide from basics to advanced usage, see [`docs/08-hilt-dependency-injection-guide.md`](./docs/08-hilt-dependency-injection-guide.md).

@@ -3,6 +3,7 @@ package com.playhm.android.core.database;
 import android.content.Context;
 import androidx.annotation.NonNull;
 import androidx.room.Room;
+import androidx.room.RoomDatabase;
 import com.playhm.android.core.database.dao.ApiCacheDao;
 import com.playhm.android.core.database.dao.HistoryDao;
 import com.playhm.android.core.database.dao.WatchlistStockDao;
@@ -20,10 +21,12 @@ public final class DatabaseModule {
     @Singleton
     @NonNull
     public static PlayHmDatabase providePlayHmDatabase(@ApplicationContext @NonNull Context context) {
-        return Room.databaseBuilder(context, PlayHmDatabase.class, "playhm.db")
-            .addMigrations(PlayHmDatabase.MIGRATION_1_2)
-            .fallbackToDestructiveMigration()
-            .build();
+        return databaseBuilder(context, "playhm.db").build();
+    }
+
+    static RoomDatabase.Builder<PlayHmDatabase> databaseBuilder(Context context, String name) {
+        return Room.databaseBuilder(context, PlayHmDatabase.class, name)
+            .addMigrations(PlayHmDatabase.MIGRATION_1_2);
     }
 
     @Provides

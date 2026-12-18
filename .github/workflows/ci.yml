@@ -38,6 +38,9 @@ jobs:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-android-all-v1
 
+      - name: Verify architecture boundaries
+        run: ./gradlew verifyArchitecture
+
       - name: Run JVM unit tests & Robolectric/MockWebServer smoke tests
         shell: bash
         run: |
@@ -53,7 +56,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          ./gradlew :app:assembleDebugAndroidTest --stacktrace 2>&1 | tee gradle-androidtest.log || {
+          ./gradlew :app:assembleDebugAndroidTest :core:database:assembleDebugAndroidTest --stacktrace 2>&1 | tee gradle-androidtest.log || {
             grep -E "(\.java:[0-9]+: error:|FAILURE:|What went wrong|> Task .* FAILED|Exception:)" gradle-androidtest.log | tail -n 20 | while IFS= read -r line; do
               echo "::error title=AndroidTest Build Failure::$line"
             done

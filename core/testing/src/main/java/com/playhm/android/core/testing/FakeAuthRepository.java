@@ -23,9 +23,28 @@ public final class FakeAuthRepository implements AuthRepository {
         hasCookie = new MutableStateHolder<>(initial instanceof AuthSessionState.Authenticated);
     }
 
+    private final com.playhm.android.core.common.session.SessionFence fence = new com.playhm.android.core.common.session.SessionFence();
+
+    @Override public com.playhm.android.core.common.session.SessionFence sessionFence() { return fence; }
+
     public void emitSession(@NonNull AuthSessionState state) {
-        session.setValue(state);
-        hasCookie.setValue(state instanceof AuthSessionState.Authenticated);
+        User previous = userOf(session.getValue());
+        User next = userOf(state);
+        Runnable publish = () -> {
+            session.setValue(state);
+            hasCookie.setValue(next != null);
+        };
+        if (!java.util.Objects.equals(previous == null ? null : previous.id, next == null ? null : next.id)) {
+            fence.advance(ignored -> publish.run());
+        } else {
+            fence.commit(fence.current(), publish);
+        }
+    }
+
+    private static User userOf(AuthSessionState state) {
+        if (state instanceof AuthSessionState.Authenticated a) return a.user;
+        if (state instanceof AuthSessionState.Error e) return e.cachedUser;
+        return null;
     }
 
     @NonNull @Override public StateHolder<AuthSessionState> getSessionState() { return session; }
@@ -54,8 +73,17 @@ public final class FakeAuthRepository implements AuthRepository {
         return nextRegisterResult;
     }
 
-    @NonNull @Override public AppResult<Unit> logout() {
-        emitSession(AuthSessionState.Unauthenticated.INSTANCE);
-        return new AppResult.Success<>(Unit.INSTANCE);
+    @Override public long expireSession() {
+        return fence.read(() -> {
+            if (fence.requestGeneration() != fence.current()) throw new java.util.concurrent.CancellationException("Session changed");
+            return hasCookie.getValue() ? logout() : fence.current();
+        });
+    }
+
+    @Override public long logout() {
+        return fence.advance(ignored -> {
+            hasCookie.setValue(false);
+            session.setValue(AuthSessionState.Unauthenticated.INSTANCE);
+        });
     }
 }
