@@ -19,6 +19,7 @@
 | **第 5 步** | [`05-testing-ci-and-release.md`](./05-testing-ci-and-release.md) | **自动化测试、冒烟测试、Lint、CI 与发布加固** | 四层测试金字塔（纯 JVM 单元测试 + `MockWebServer` 协议冒烟 + Robolectric 全页面 UI 冒烟 + Espresso 真机插桩冒烟）、Android Lint 规则、R8 混淆与 GitHub Actions 流水线。 |
 | **扩展** | [`06-ashare-news-design.md`](./06-ashare-news-design.md) | **「A股资讯」功能设计方案** | 顶部 Tabs 分类导航的金融资讯数据源盘点（东方财富栏目号、7×24 快讯、新浪滚动、华尔街见闻、财联社签名、Tushare 授权）、统一领域模型与去重策略、Liquid-Glass 界面规范、缓存/安全清单与三阶段实施计划。 |
 | **扩展** | [`07-ashare-market-design.md`](./07-ashare-market-design.md) | **「A股行情」功能设计方案**（沪深京 / 板块 / 创业板 / 科创板 / 北交所） | 东方财富 `push2/push2his/push2ex/datacenter-web` 四类接口的字段字典（`f`/`fs`/`secid` 市场号）、腾讯 `qt.gtimg.cn` 与 `ifzq.gtimg.cn` 备源、`MarketModule` 配置化 + **沪/深/京 三页签（不合并）**、`MarketSourceRouter` 主备冷却、零依赖自绘图表（分时/K线/treemap/涨跌分布）、SWR 缓存 TTL 表与 220ms 限流、一期只做 ★ 项的 8 天实施计划。 |
+| **实战指南** | [`08-hilt-dependency-injection-guide.md`](./08-hilt-dependency-injection-guide.md) | **Hilt 依赖注入完全指南（入门到进阶）** | 基于本仓库 Java 17 + Hilt 2.56 的完整实战教程：Gradle 单/多模块与约定插件配置、5 步入门闭环、`@Module` / `@Binds` / `@Provides` / `@Qualifier`、Component 与 Scope 生命周期、多模块拆分、`Lazy`/`Provider`/`@EntryPoint`/`@IntoSet`/`@AssistedInject`/`@HiltWorker`、三层测试替换（`@TestInstallIn` / `@BindValue`）、底层原理、老项目迁移路线与报错速查。 |
 
 ---
 
