@@ -93,7 +93,7 @@ android-play-java/
 
 ## Documentation (`docs/`)
 
-Technical design & architecture docs imported from upstream are in [`docs/README.md`](./docs/README.md) (note: chapters `01`–`05` document the shared architecture and feature specifications; Java-specific paths and toolchain differences are summarized above).
+Technical design & architecture docs imported from upstream are in [`docs/README.md`](./docs/README.md) (note: chapters `01`–`05` document the shared architecture and feature specifications; Java-specific paths and toolchain differences are summarized above). For a full Java 17 Hilt guide from basics to advanced usage, see [`docs/08-hilt-dependency-injection-guide.md`](./docs/08-hilt-dependency-injection-guide.md).
 
 ---
 
